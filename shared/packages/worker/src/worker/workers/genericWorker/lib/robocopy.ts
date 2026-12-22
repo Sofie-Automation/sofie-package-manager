@@ -1,5 +1,6 @@
 import * as cp from 'child_process'
 import * as fs from 'fs'
+import * as os from 'os'
 import * as path from 'path'
 
 import { CancelablePromise } from '../../../lib/cancelablePromise.js'
@@ -28,7 +29,14 @@ export function roboCopyFile(src: string, dst: string, progress?: (progress: num
 		])
 
 		// Change priority of the process:
-		cp.exec(`wmic process where "ProcessId=${rbcpy.pid}" CALL setpriority 16384`) // 16384="below normal"
+		// wmic is removed from recent Windows builds (and its use is an AV heuristic); use the Node API instead
+		if (rbcpy.pid !== undefined) {
+			try {
+				os.setPriority(rbcpy.pid, os.constants.priority.PRIORITY_BELOW_NORMAL)
+			} catch {
+				// Best effort, same as before: a failure to lower priority should not fail the copy
+			}
+		}
 
 		const errors: string[] = []
 		const output: string[] = []
